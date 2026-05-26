@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MilkyTrade - ミルキートレード</title>
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #e0f2fe 0%, #f5f3ff 100%);
+            --card-bg: rgba(255, 255, 255, 0.85);
+            --main-blue: #7dd3fc;
+            --neon-blue: #38bdf8;
+            --accent-pink: #f472b6;
+            --text-dark: #334155;
+            --text-muted: #94a3b8;
+        }
+
+        * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg-gradient); background-attachment: fixed; color: var(--text-dark); margin: 0; padding: 16px; min-height: 100vh; display: flex; justify-content: center; align-items: center; }
+        
+        .container { background: var(--card-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); padding: 30px 24px; border-radius: 32px; border: 2px solid rgba(255, 255, 255, 0.6); box-shadow: 0 20px 40px rgba(125, 211, 252, 0.25); width: 100%; max-width: 440px; text-align: center; }
+        
+        h1 { font-size: 32px; font-weight: 900; margin: 0; background: linear-gradient(45deg, #0ea5e9, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -0.5px; }
+        .subtitle { font-size: 12px; font-weight: 600; color: #7dd3fc; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 24px; }
+        
+        /* タブ切り替えの設定 */
+        .tabs { display: flex; justify-content: space-around; margin-bottom: 24px; background: rgba(255,255,255,0.5); padding: 6px; border-radius: 14px; border: 1px solid #e2e8f0; }
+        .tab { font-size: 14px; font-weight: 700; color: var(--text-muted); cursor: pointer; padding: 8px 16px; border-radius: 10px; transition: all 0.25s; width: 50%; }
+        .tab.active { background: white; color: #0ea5e9; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        
+        .panel { display: none; }
+        .panel.active { display: block; animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .input-group { text-align: left; margin-bottom: 16px; }
+        label { font-size: 12px; font-weight: 700; display: inline-block; margin-bottom: 6px; margin-left: 4px; color: #64748b; }
+        input, select { width: 100%; padding: 14px 16px; border: 2px solid rgba(226, 232, 240, 0.8); border-radius: 16px; font-size: 15px; background: rgba(255, 255, 255, 0.9); transition: all 0.25s; }
+        input:focus, select:focus { border-color: var(--neon-blue); box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.15); outline: none; }
+
+        .btn { background: linear-gradient(135deg, #38bdf8 0%, #0ea5e9 100%); color: white; border: none; padding: 16px; width: 100%; border-radius: 18px; font-size: 16px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 20px rgba(14, 165, 233, 0.35); transition: all 0.25s ease; margin-top: 8px; }
+        .btn:active { transform: scale(0.98); }
+        
+        .result-box { margin-top: 20px; background: rgba(240, 249, 255, 0.7); border: 2px dashed #bae6fd; padding: 18px; border-radius: 20px; text-align: left; display: none; }
+        textarea { width: 100%; height: 120px; border: none; background: transparent; resize: none; font-size: 14px; color: var(--text-dark); outline: none; }
+        .copy-btn { background: linear-gradient(135deg, #f472b6 0%, #db2777 100%); box-shadow: 0 8px 20px rgba(219, 39, 119, 0.3); margin-top: 10px; }
+
+        /* 検索・マッチング結果画面の装飾 */
+        .search-btn { background: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%); box-shadow: 0 8px 20px rgba(124, 58, 237, 0.3); }
+        .match-card { background: white; border-radius: 18px; padding: 16px; margin-top: 14px; text-align: left; border: 1px solid #e2e8f0; box-shadow: 0 4px 12px rgba(0,0,0,0.02); }
+        .match-tag { display: inline-block; padding: 4px 8px; font-size: 11px; font-weight: 700; border-radius: 6px; margin-bottom: 8px; }
+        .tag-loop { background: #fdf2f8; color: #db2777; border: 1px solid #fbcfe8; }
+        .route-step { font-size: 13px; margin: 6px 0; color: #475569; display: flex; align-items: center; }
+        
+        /* 疑似CMモーダル（広告用） */
+        .ad-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; justify-content: center; align-items: center; }
+        .ad-content { background: white; padding: 30px; border-radius: 24px; width: 90%; max-width: 360px; text-align: center; position: relative; }
+        .ad-timer { font-size: 48px; font-weight: 800; color: var(--accent-pink); margin: 20px 0; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>MilkyTrade 🌌</h1>
+    <div class="subtitle">✨わらしべループマッチング✨</div>
+
+    <!-- タブメニュー -->
+    <div class="tabs">
+        <div class="tab active" id="tab1" onclick="switchTab(1)">募集文をつくる</div>
+        <div class="tab" id="tab2" onclick="switchTab(2)">ループを探す</div>
+    </div>
+
+    <!-- 📥 パネル1：募集文をつくる面 -->
+    <div class="panel active" id="panel1">
+        <div class="input-group">
+            <label for="twitterId">あなたのX（Twitter）ID</label>
+            <input type="text" id="twitterId" placeholder="@お取引垢のユーザー名">
+        </div>
+        <div class="input-group">
+            <label for="goodsName">商品名・シリーズ名（ガチャ名など）</label>
+            <input type="text" id="goodsName" placeholder="例：ちいかわ お座りフィギュア2">
+        </div>
+        <div class="input-group">
+            <label for="giveItem">譲れるグッズ（キャラ名）</label>
+            <input type="text" id="giveItem" placeholder="例：ハチワレ">
+        </div>
+        <div class="input-group">
+            <label for="takeItem">求めるグッズ（キャラ名）</label>
+            <input type="text" id="takeItem" placeholder="例：ちいかわ">
+        </div>
+        <div class="input-group">
+            <label for="tradeMethod">お取引方法</label>
+            <select id="tradeMethod">
+                <option value="郵送のみ">📮 郵送のみ</option>
+                <option value="手渡しのみ">🤝 現地手渡しのみ</option>
+                <option value="郵送・手渡し両方可">🌟 郵送・手渡し両方可</option>
+            </select>
+        </div>
+        <button class="btn" onclick="generateTemplate()">募集文をつくる ＆ 登録 💖</button>
+
+        <div class="result-box" id="resultBox">
+            <label style="color: var(--accent-pink);">✨ コピペ用ツイート文章 ✨</label>
+            <textarea id="outputText" readonly></textarea>
+            <button class="btn copy-btn" onclick="copyText()">文章をコピーしてXを開く 🕊️</button>
+        </div>
+    </div>
+
+    <!-- 🔍 パネル2：ループを探す面 -->
+    <div class="panel" id="panel2">
+        <div class="input-group">
+            <label for="searchGoods">探したい商品名・シリーズ名</label>
+            <input type="text" id="searchGoods" placeholder="例：ちいかわ お座りフィギュア2">
+        </div>
+        <button class="btn search-btn" onclick="startSearchWithAd()">30秒CMをみて三角交換を計算 🔮</button>
+        
+        <!-- マッチング結果表示場所 -->
+        <div id="searchResults" style="margin-top: 20px;"></div>
+    </div>
+</div>
+
+<!-- 📺 30秒CM体験モーダル -->
+<div class="ad-modal" id="adModal">
+    <div class="ad-content">
+        <h3>🌌 MilkyTrade Premium CM 🌌</h3>
+        <p style="font-size: 13px; color: #64748b;">動画広告が流れています...<br>音量にご注意ください</p>
+        <div class="ad-timer" id="adTimer">30</div>
+        <p style="font-size: 11px; color: var(--text-muted);">※CM終了後に自動でマッチングが開始します</p>
+    </div>
+</div>
+
+<script>
+    // 💡 池田さんの最新GASURLを完全同期しました！
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbza5FtN0Jjxb0d7WcoiQv-vXiTBJdJu7H8UVtEgPrOU3lmxER7A-58pyskWqouqfDSbyA/exec";
+
+    // タブ切り替えロジック
+    function switchTab(tabNum) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        document.getElementById('tab' + tabNum).classList.add('active');
+        document.getElementById('panel' + tabNum).classList.add('active');
+    }
+
+    // 募集文生成＆データ送信
+    function generateTemplate() {
+        const twitterId = document.getElementById('twitterId').value.trim();
+        const goodsName = document.getElementById('goodsName').value.trim();
+        const giveItem = document.getElementById('giveItem').value.trim();
+        const takeItem = document.getElementById('takeItem').value.trim();
+        const tradeMethod = document.getElementById('tradeMethod').value;
+
+        if (!twitterId || !goodsName || !giveItem || !takeItem) {
+            alert('入力を全部うめてね 🧸💖');
+            return;
+        }
+
+        const text = `【交換】${goodsName}\n\n譲 ➔ ${giveItem}\n求 ➔ ${takeItem}\n\n方法 ➔ ${tradeMethod}\n\n検索からでもお気軽にお声がけください🧸✨\n\n―――\n🌌 3人自動マッチング対応 #MilkyTrade で作成\n`;
+        document.getElementById('outputText').value = text;
+        document.getElementById('resultBox').style.display = 'block';
+
+        fetch(GAS_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ twitter_id: twitterId, goods_name: goodsName, give_item: giveItem, take_item: takeItem, trade_method: tradeMethod })
+        });
+    }
+
+    function copyText() {
+        document.getElementById('outputText').select();
+        document.execCommand('copy');
+        alert('文章をコピーしたよ！Xを開きます 🌌✨');
+        window.open('https://twitter.com/intent/tweet', '_blank');
+    }
+
+    // 📺 広告タイマー ➔ 再生完了後にマッチングロジックを発動
+    function startSearchWithAd() {
+        const searchGoods = document.getElementById('searchGoods').value.trim();
+        if (!searchGoods) { alert('商品名を入力してね 🧸'); return; }
+
+        const modal = document.getElementById('adModal');
+        const timerText = document.getElementById('adTimer');
+        modal.style.display = 'flex';
+        
+        let timeLeft = 30; // 🧪テスト時に待ちきれない場合はここを 3 に書き換えると爆速でテストできます！
+        timerText.innerText = timeLeft;
+
+        const interval = setInterval(() => {
+            timeLeft--;
+            timerText.innerText = timeLeft;
+            if (timeLeft <= 0) {
+                clearInterval(interval);
+                modal.style.display = 'none';
+                loadAndMatch(searchGoods); // 三角交換の計算開始！
+            }
+        }, 1000);
+    }
+
+    // 🔮 スプレッドシートからデータを全取得して、三角交換（3人ループ）を計算する最重要ロジック
+    function loadAndMatch(targetGoods) {
+        const resultsDiv = document.getElementById('searchResults');
+        resultsDiv.innerHTML = "<p style='font-size:14px; color:#64748b;'>データベースをスキャン中...🔮</p>";
+
+        fetch(GAS_URL)
+        .then(res => res.json())
+        .then(data => {
+            const pool = data.filter(item => item.goods_name && item.goods_name.includes(targetGoods));
+            
+            if (pool.length < 3) {
+                resultsDiv.innerHTML = "<p style='font-size:13px; color:var(--accent-pink);'>現在、この商品のデータが不足しています（3人以上必要です）🧸💦</p>";
+                return;
+            }
+
+            let foundLoops = [];
+
+            // 3人ループ（三角交換）を検出する超高速アルゴリズム
+            for (let i = 0; i < pool.length; i++) {
+                let u1 = pool[i];
+                for (let j = 0; j < pool.length; j++) {
+                    if (i === j) continue;
+                    let u2 = pool[j];
+                    
+                    if (u1.take_item === u2.give_item) {
+                        for (let k = 0; k < pool.length; k++) {
+                            if (i === k || j === k) continue;
+                            let u3 = pool[k];
+                            
+                            if (u2.take_item === u3.give_item && u3.take_item === u1.give_item) {
+                                let sortedIds = [u1.id, u2.id, u3.id].sort().join('-');
+                                if (!foundLoops.includes(sortedIds)) {
+                                    foundLoops.push(sortedIds);
+                                    renderMatchCard(u1, u2, u3, resultsDiv);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (foundLoops.length === 0) {
+                resultsDiv.innerHTML = "<p style='font-size:13px; color:#64748b;'>1対1の枠を超えたルートを計算しましたが、現在一致する三角ループがありません。別の商品で試してみてね 🧸</p>";
+            } else {
+                const loadingText = resultsDiv.querySelector('p');
+                if (loadingText) loadingText.remove();
+            }
+        }).catch(err => {
+            resultsDiv.innerHTML = "<p style='font-size:13px; color:red;'>データの読み込みに失敗しました。時間をおいて試してね。</p>";
+        });
+    }
+
+    function renderMatchCard(u1, u2, u3, container) {
+        const card = document.createElement('div');
+        card.className = 'match-card';
+        card.innerHTML = `
+            <div class="match-tag tag-loop">💖 三角わらしべループ成立！</div>
+            <div class="route-step">🔮 <b>ルート概要：</b></div>
+            <div class="route-step">① <b>${u1.twitter_id}</b> さんの [${u1.give_item}] ➔ <b>${u3.twitter_id}</b> さんへ</div>
+            <div class="route-step">② <b>${u3.twitter_id}</b> さんの [${u3.give_item}] ➔ <b>${u2.twitter_id}</b> さんへ</div>
+            <div class="route-step">③ <b>${u2.twitter_id}</b> さんの [${u2.give_item}] ➔ <b>${u1.twitter_id}</b> さんへ</div>
+            <p style="font-size:11px; color:var(--text-muted); margin:10px 0 0 0; line-height:1.4;">
+                ※Xで3人のグループDMを作り、このルートをコピペして提案してみよう！
+            </p>
+        `;
+        container.appendChild(card);
+    }
+</script>
+
+</body>
+</html>
